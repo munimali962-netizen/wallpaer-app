@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMOLED Wallpaper App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+        }
+        /* Loading spinner ke liye custom CSS */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Fullscreen modal style */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.open {
+            display: flex;
+        }
+        .modal-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+        }
+        .modal-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 2.5rem;
+            height: 2.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+        .download-btn {
+            position: absolute;
+            bottom: 1rem;
+            left: 50%;
+            transform: translate(-50%);
+            background: #3b82f6;
+            color: #fff;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+        }
+        .download-btn:hover {
+            background: #2563eb;
+        }
+        /* Custom message box */
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #333;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            z-index: 2000;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            display: none;
+            font-size: 1rem;
+            text-align: center;
+        }
+        /* New styles for one-click download and like */
+        .one-click-buttons {
+            position: absolute;
+            bottom: 0.5rem;
+            right: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 10;
+        }
+        .image-card:hover .one-click-buttons {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+
+    <!-- Main Container -->
+    <div class="container mx-auto max-w-6xl bg-[#1a1a1a] p-6 md:p-8 rounded-xl shadow-lg">
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-200 text-center mb-2">AMOLED Wallpapers</h1>
+        <p class="text-gray-400 text-center mb-6 text-sm sm:text-base">Apne pasandeeda pure black aur dark wallpapers khojein aur download karein!</p>
+
+        <!-- Search Bar -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-8">
+            <input type="text" id="searchInput" placeholder="Search karein... (e.g., space, abstract, night)" class="w-full sm:w-3/4 px-4 py-3 border border-gray-700 bg-gray-800 text-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+            <button id="searchButton" class="w-full sm:w-1/4 bg-blue-600 text-white font-semibold py-3 rounded-lg shadow-md hover:bg-blue-700 transition-colors">
+                Search
+            </button>
+        </div>
+        <!-- Search History -->
+        <div id="searchHistoryContainer" class="flex flex-wrap gap-2 mb-6"></div>
+
+        <!-- Categories and Favorites Buttons -->
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="motivational quotes black">Motivational</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="nature">Nature</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="technology">Technology</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="gaming">Gaming</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="minimalist">Minimalist</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="cityscape">Cityscape</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="abstract">Abstract</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="cars">Cars</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="animals">Animals</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="space">Space</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="food">Food</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="travel">Travel</button>
+            <button class="category-btn bg-gray-700 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-600 transition-colors" data-query="random">Random</button>
+            <button id="showFavoritesBtn" class="bg-red-600 text-white font-semibold py-2 px-4 rounded-full shadow-md hover:bg-red-700 transition-colors">
+                <span id="favoritesCount">0</span> Pasandeeda
+            </button>
+        </div>
+
+        <!-- Wallpaper Gallery -->
+        <div id="galleryContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <!-- Loading spinner -->
+            <div id="loadingSpinner" class="hidden col-span-full flex justify-center items-center">
+               <div class="loader"></div>
+            </div>
+            
+            <!-- Default wallpapers yahan aayenge -->
+        </div>
+
+        <!-- No results message -->
+        <div id="noResults" class="hidden text-center text-gray-400 mt-8">
+            <p>Koi image nahi mili. Kripya alag shabd ka upyog karein.</p>
+        </div>
+
+        <!-- Scroll Sentinel for Infinite Scrolling -->
+        <div id="scrollSentinel" class="h-1 bg-transparent"></div>
+    </div>
+
+    <!-- Fullscreen Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <button id="closeBtn" class="close-btn">&times;</button>
+            <img id="modalImage" class="modal-image" src="" alt="Fullscreen Wallpaper">
+            <a id="modalDownloadBtn" class="download-btn" href="" download>Download</a>
+        </div>
+    </div>
+
+    <!-- Custom message box -->
+    <div id="messageBox" class="message-box"></div>
+
+    <!-- JavaScript logic -->
+    <script>
+        // DOM elements ko select karein
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const galleryContainer = document.getElementById('galleryContainer');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const noResults = document.getElementById('noResults');
+        const modal = document.getElementById('modal');
+        const modalImage = document.getElementById('modalImage');
+        const closeBtn = document.getElementById('closeBtn');
+        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+        const messageBox = document.getElementById('messageBox');
+        const scrollSentinel = document.getElementById('scrollSentinel');
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const showFavoritesBtn = document.getElementById('showFavoritesBtn');
+        const favoritesCountSpan = document.getElementById('favoritesCount');
+        const searchHistoryContainer = document.getElementById('searchHistoryContainer');
+
+        // Global variables
+        let currentPage = 1;
+        let currentQuery = 'amoled black wallpapers';
+        let isFetching = false;
+        let intersectionObserver;
+        let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+        let searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+
+        // Unsplash API key
+        // Note: API key ko quotes ke andar daalein, brackets (<>) nahi.
+        const UNSPLASH_ACCESS_KEY = 'W6S8gDRRDiRg1ntQVDnrJdgTKZYN_9Wb2_1HDADgH3Q';
+
+        // Function to show a custom message box
+        function showMessage(message, duration = 2000) {
+            messageBox.textContent = message;
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, duration);
+        }
+
+        // Favorites count update karein
+        function updateFavoritesCount() {
+            favoritesCountSpan.textContent = favorites.length;
+        }
+
+        // Favorites ko save karein
+        function saveFavorites() {
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+            updateFavoritesCount();
+        }
+        
+        // Search history update karein
+        function updateSearchHistory(query) {
+            if (query.trim() === '' || searchHistory.includes(query)) return;
+            searchHistory.unshift(query);
+            if (searchHistory.length > 5) {
+                searchHistory.pop();
+            }
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+            renderSearchHistory();
+        }
+
+        // Search history ko render karein
+        function renderSearchHistory() {
+            searchHistoryContainer.innerHTML = '';
+            searchHistory.forEach(query => {
+                const button = document.createElement('button');
+                button.textContent = query;
+                button.className = 'bg-gray-700 text-gray-200 py-1 px-3 rounded-full text-sm hover:bg-gray-600 transition-colors';
+                button.addEventListener('click', () => {
+                    searchInput.value = query;
+                    handleSearch(query);
+                });
+                searchHistoryContainer.appendChild(button);
+            });
+        }
+
+        // Images fetch karne ka function
+        const fetchImages = async (query, page) => {
+            if (isFetching) return;
+            isFetching = true;
+            if (page === 1) {
+                galleryContainer.innerHTML = '';
+                noResults.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+            }
+
+            // Agar API key nahi hai to user ko alert dein
+            if (UNSPLASH_ACCESS_KEY === '<PASTE_YOUR_KEY_HERE>') {
+                loadingSpinner.classList.add('hidden');
+                galleryContainer.innerHTML = `<div class="col-span-full text-center text-red-500 p-4 rounded-lg bg-red-100">
+                    <b>Error:</b> API key missing. Kripya code mein "YOUR_API_KEY_HERE" ko apni Unsplash key se badlein.</p>
+                </div>`;
+                isFetching = false;
+                return;
+            }
+
+            // Unsplash API endpoint
+            const url = `https://api.unsplash.com/photos/random?count=30&query=${encodeURIComponent(query)}&client_id=${UNSPLASH_ACCESS_KEY}`;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.statusText}`);
+                }
+                const data = await response.json();
+
+                if (data.length === 0 && page === 1) {
+                    noResults.classList.remove('hidden');
+                } else {
+                    data.forEach(photo => {
+                        // Har image ke liye card banayein
+                        const imageCard = document.createElement('div');
+                        imageCard.className = 'relative group image-card cursor-pointer overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-shadow aspect-[2/3]';
+                        
+                        // Image dikhayein. Yahan high-quality URL ka upyog kiya gaya hai.
+                        const image = document.createElement('img');
+                        image.src = photo.urls.full; 
+                        image.alt = photo.alt_description || 'Wallpaper image';
+                        image.className = 'w-full h-full object-cover transition-transform duration-300 group-hover:scale-105';
+                        imageCard.appendChild(image);
+                        
+                        // One-click buttons container
+                        const buttonsContainer = document.createElement('div');
+                        buttonsContainer.className = 'one-click-buttons';
+                        
+                        // Download button
+                        const downloadButton = document.createElement('a');
+                        downloadButton.href = photo.urls.full;
+                        downloadButton.download = `wallpaper-${photo.id}.jpg`;
+                        downloadButton.target = '_blank';
+                        downloadButton.className = 'flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white transition-colors duration-200 hover:bg-blue-700';
+                        downloadButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>`;
+                        
+                        // Like button
+                        const likeButton = document.createElement('button');
+                        const isLiked = favorites.some(fav => fav.id === photo.id);
+                        likeButton.className = `flex items-center justify-center w-8 h-8 rounded-full bg-black bg-opacity-40 transition-colors duration-200`;
+                        likeButton.innerHTML = isLiked ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" /></svg>' : '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>';
+                        
+                        likeButton.addEventListener('click', (e) => {
+                            e.stopPropagation(); // Prevent the modal from opening
+                            toggleFavorite(photo, likeButton);
+                        });
+
+                        buttonsContainer.appendChild(likeButton);
+                        buttonsContainer.appendChild(downloadButton);
+                        imageCard.appendChild(buttonsContainer);
+
+                        galleryContainer.appendChild(imageCard);
+
+                        // Event listener to open modal on click
+                        imageCard.addEventListener('click', () => {
+                            modalImage.src = photo.urls.full;
+                            modalDownloadBtn.href = photo.urls.full;
+                            modal.classList.add('open');
+                            document.body.style.overflow = 'hidden';
+                        });
+                    });
+                }
+            } catch (error) {
+                console.error("Error fetching images:", error);
+                if (page === 1) {
+                    galleryContainer.innerHTML = `<div class="col-span-full text-center text-red-500 mt-4">Data laane mein ek galti hui. Kripya dobara prayas karein.</div>`;
+                }
+            } finally {
+                loadingSpinner.classList.add('hidden');
+                isFetching = false;
+            }
+        };
+        
+        function handleSearch(query) {
+            currentPage = 1;
+            currentQuery = query.trim() || 'random';
+            fetchImages(currentQuery, currentPage);
+            updateSearchHistory(currentQuery);
+        }
+
+        // Favorites ko display karein
+        const showFavorites = () => {
+            galleryContainer.innerHTML = '';
+            noResults.classList.add('hidden');
+            loadingSpinner.classList.remove('hidden');
+
+            if (favorites.length === 0) {
+                galleryContainer.innerHTML = `<div class="col-span-full text-center text-gray-400 mt-8">
+                    <p>Aapne koi bhi wallpaper pasand nahi kiya hai. Apne pasandeeda wallpapers ko like karein.</p>
+                </div>`;
+            } else {
+                favorites.forEach(photo => {
+                    const imageCard = document.createElement('div');
+                    imageCard.className = 'relative group image-card cursor-pointer overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-shadow aspect-[2/3]';
+                    
+                    const image = document.createElement('img');
+                    image.src = photo.urls.full; 
+                    image.alt = photo.alt_description || 'Wallpaper image';
+                    image.className = 'w-full h-full object-cover transition-transform duration-300 group-hover:scale-105';
+                    imageCard.appendChild(image);
+                    
+                    const buttonsContainer = document.createElement('div');
+                    buttonsContainer.className = 'one-click-buttons';
+
+                    const downloadButton = document.createElement('a');
+                    downloadButton.href = photo.urls.full;
+                    downloadButton.download = `wallpaper-${photo.id}.jpg`;
+                    downloadButton.target = '_blank';
+                    downloadButton.className = 'flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white transition-colors duration-200 hover:bg-blue-700';
+                    downloadButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>`;
+
+                    const likeButton = document.createElement('button');
+                    likeButton.className = `flex items-center justify-center w-8 h-8 rounded-full bg-black bg-opacity-40 transition-colors duration-200`;
+                    likeButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" /></svg>';
+                    likeButton.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleFavorite(photo, likeButton);
+                        showFavorites(); // Update the view after unlike
+                    });
+
+                    buttonsContainer.appendChild(likeButton);
+                    buttonsContainer.appendChild(downloadButton);
+                    imageCard.appendChild(buttonsContainer);
+                    
+                    galleryContainer.appendChild(imageCard);
+
+                    imageCard.addEventListener('click', () => {
+                        modalImage.src = photo.urls.full;
+                        modalDownloadBtn.href = photo.urls.full;
+                        modal.classList.add('open');
+                        document.body.style.overflow = 'hidden';
+                    });
+                });
+            }
+            loadingSpinner.classList.add('hidden');
+        };
+
+        // Toggle favorite status
+        function toggleFavorite(photo, button) {
+            const index = favorites.findIndex(fav => fav.id === photo.id);
+            if (index > -1) {
+                favorites.splice(index, 1);
+                button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>';
+                showMessage("Wallpaper pasandeeda se hata diya gaya hai.");
+            } else {
+                favorites.push({
+                    id: photo.id,
+                    urls: { full: photo.urls.full, small: photo.urls.small },
+                    alt_description: photo.alt_description
+                });
+                button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" /></svg>';
+                showMessage("Wallpaper pasandeeda mein jod diya gaya hai.");
+            }
+            saveFavorites();
+        }
+
+        // Fullscreen modal ko band karne ka event listener
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('open');
+            document.body.style.overflow = 'auto';
+        });
+
+        // Infinite scroll ke liye IntersectionObserver
+        const observerOptions = {
+            root: null, 
+            rootMargin: '0px',
+            threshold: 1.0
+        };
+
+        intersectionObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    currentPage++;
+                    fetchImages(currentQuery, currentPage);
+                }
+            });
+        }, observerOptions);
+
+        // Default images load karein jab app chalu ho
+        window.onload = () => {
+            fetchImages(currentQuery, currentPage);
+            intersectionObserver.observe(scrollSentinel);
+            updateFavoritesCount();
+            renderSearchHistory();
+        };
+
+        // Search button par click event listener
+        searchButton.addEventListener('click', () => {
+            handleSearch(searchInput.value);
+        });
+        
+        // Input field par Enter key dabae par bhi search karein
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                handleSearch(searchInput.value);
+            }
+        });
+
+        // Category buttons ke liye event listener
+        categoryButtons.forEach(button => {
+            button.addEventListener('click', (event) => {
+                handleSearch(event.target.dataset.query);
+                searchInput.value = '';
+            });
+        });
+
+        // Show favorites button ka event listener
+        showFavoritesBtn.addEventListener('click', () => {
+            intersectionObserver.unobserve(scrollSentinel);
+            showFavorites();
+        });
+    </script>
+</body>
+</html>
+
